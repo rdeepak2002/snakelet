@@ -1,9 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Bash(cmake:*)",
-      "Bash(make:*)",
-      "Bash(ctest:*)"
-    ]
-  }
-}
