@@ -20,6 +20,15 @@ int main() {
   assert(root->type == NODE_INTEGER);
   assert(root->as.integer.value == 12);
 
+	source = "-321";
+  init_parser(&parser, allocator, source);
+  root = parse(&parser);
+  assert(root != NULL);
+  assert(parser.error.code == ERROR_NONE);
+  assert(root->type == NODE_NEGATE);
+  assert(root->as.negate.child->type == NODE_INTEGER);
+  assert(root->as.negate.child->as.integer.value == 321);
+
 	source = "def main():\n\tprint(\"Hello world\")\n\tprint(-1 + 29 - 103)\n\n";
   init_parser(&parser, allocator, source);
   root = parse(&parser);

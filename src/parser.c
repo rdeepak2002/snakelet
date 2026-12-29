@@ -10,17 +10,28 @@ void init_parser(Parser *parser, Allocator allocator, const char *source) {
 
 Node *parse(Parser *parser) {
   Token token = scan_token(&parser->tokenizer);
+  Allocator allocator = parser->allocator;
+
   if (token.type == TOKEN_ERROR) {
     parser->error = parser->tokenizer.error;
     return NULL;
   }
+
+  Node *node = allocator.calloc(allocator.user_data, sizeof(Node));
+  if (node == NULL) {
+    parser->error = (Error) { ERROR_OUT_OF_MEMORY, "out of memory", token.line };
+    return NULL;
+  }
+
+  if (token.type == TOKEN_MINUS) {
+    node->type = NODE_NEGATE;
+    node->as.negate = (NodeNegate) {
+      .child = parse(parser) 
+    };
+    return node;
+  }
+
   if (token.type == TOKEN_INTEGER) {
-    Allocator allocator = parser->allocator;
-    Node *node = allocator.calloc(allocator.user_data, sizeof(Node));
-    if (node == NULL) {
-      parser->error = (Error) { ERROR_OUT_OF_MEMORY, "out of memory", token.line };
-      return NULL;
-    }
     node->type = NODE_INTEGER;
     int value = 0;
     for (int i = 0; i < token.length; ++i) {
@@ -31,6 +42,7 @@ Node *parse(Parser *parser) {
     };
     return node;
   }
+
   parser->error = (Error) { ERROR_SYNTAX, "unexpected token", token.line };
   return NULL;
 }

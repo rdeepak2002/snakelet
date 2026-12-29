@@ -15,13 +15,18 @@ typedef struct Parser {
 
 typedef enum NodeType {
   NODE_FUNCTION,
-  NODE_INTEGER
+  NODE_INTEGER,
+  NODE_NEGATE
 } NodeType;
 
 typedef struct NodeFunction {
   const char *name;
   int name_length;
 } NodeFunction;
+
+typedef struct NodeNegate {
+  struct Node* child;
+} NodeNegate;
 
 typedef struct NodeInteger {
   int value;
@@ -32,6 +37,7 @@ typedef struct Node {
   union {
     NodeFunction function;
     NodeInteger integer;
+    NodeNegate negate;
   } as;
 } Node;
 
