@@ -139,7 +139,7 @@ Token scan_token(Tokenizer *tokenizer) {
 				token.type = TOKEN_DEF;
 			} else if (only_numbers) {
 				assert(!first_val_is_zero);
-				token.type = TOKEN_NUMBER;
+				token.type = TOKEN_INTEGER;
 			} else {
 				assert(!first_val_is_num);
 				token.type = TOKEN_IDENTIFIER;

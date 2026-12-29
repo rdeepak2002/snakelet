@@ -50,11 +50,11 @@ int main() {
 	assert(validate_token(scan_token(&tokenizer), TOKEN_IDENTIFIER, "print"));
 	assert(validate_token(scan_token(&tokenizer), TOKEN_LEFT_PAREN, "("));
 	assert(validate_token(scan_token(&tokenizer), TOKEN_MINUS, "-"));
-	assert(validate_token(scan_token(&tokenizer), TOKEN_NUMBER, "1"));
+	assert(validate_token(scan_token(&tokenizer), TOKEN_INTEGER, "1"));
 	assert(validate_token(scan_token(&tokenizer), TOKEN_PLUS, "+"));
-	assert(validate_token(scan_token(&tokenizer), TOKEN_NUMBER, "29"));
+	assert(validate_token(scan_token(&tokenizer), TOKEN_INTEGER, "29"));
 	assert(validate_token(scan_token(&tokenizer), TOKEN_MINUS, "-"));
-	assert(validate_token(scan_token(&tokenizer), TOKEN_NUMBER, "103"));
+	assert(validate_token(scan_token(&tokenizer), TOKEN_INTEGER, "103"));
 	assert(validate_token(scan_token(&tokenizer), TOKEN_RIGHT_PAREN, ")"));
 	assert(validate_token(scan_token(&tokenizer), TOKEN_NEWLINE, "\n"));
 

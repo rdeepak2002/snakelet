@@ -8,7 +8,7 @@ typedef enum {
 	TOKEN_LEFT_PAREN, 	// ex: (
 	TOKEN_COLON,		// ex: :
 	TOKEN_STRING,	    	// ex: "Hello World"
-	TOKEN_NUMBER,           // ex: 123
+	TOKEN_INTEGER,           // ex: 123
 	TOKEN_RIGHT_PAREN,  	// ex: )
 	TOKEN_PLUS,             // ex: +
 	TOKEN_MINUS,	        // ex: -
