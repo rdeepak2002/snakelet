@@ -66,9 +66,19 @@ int main() {
 	assert(validate_token(scan_token(&tokenizer), TOKEN_NEWLINE, "\n"));
 
 	assert(tokenizer.line == 4); 
+	assert(tokenizer.error.code == ERROR_NONE);
+
 	// end of file returns the same token if called repeatedly
 	assert(validate_token(scan_token(&tokenizer), TOKEN_EOF, "\0"));
 	assert(validate_token(scan_token(&tokenizer), TOKEN_EOF, "\0"));
 	assert(validate_token(scan_token(&tokenizer), TOKEN_EOF, "\0"));
+
+	// invalid source gives an error token instead of crashing
+	init_tokenizer(&tokenizer, "\n\"hello");
+	assert(validate_token(scan_token(&tokenizer), TOKEN_NEWLINE, "\n"));
+	assert(validate_token(scan_token(&tokenizer), TOKEN_ERROR, ""));
+	assert(tokenizer.error.code == ERROR_SYNTAX);
+	assert(tokenizer.error.line == 1);
+
 	return 0;
 }

@@ -4,11 +4,13 @@
 
 #include <stddef.h>
 #include "allocator.h"
+#include "error.h"
 #include "tokenizer.h"
 
 typedef struct Parser {
   Allocator allocator;
   Tokenizer tokenizer;
+  Error error;
 } Parser;
 
 typedef enum NodeType {
@@ -35,6 +37,7 @@ typedef struct Node {
 
 void init_parser(Parser *parser, Allocator allocator, const char *source);
 
+// returns NULL on failure, with the reason in parser->error
 Node *parse(Parser *parser);
 
 #endif // SNAKELET_PARSER_H

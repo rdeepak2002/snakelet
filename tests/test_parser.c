@@ -16,6 +16,7 @@ int main() {
   init_parser(&parser, allocator, source);
   Node *root = parse(&parser);
   assert(root != NULL);
+  assert(parser.error.code == ERROR_NONE);
   assert(root->type == NODE_INTEGER);
   assert(root->as.integer.value == 12);
 
@@ -23,6 +24,21 @@ int main() {
   init_parser(&parser, allocator, source);
   root = parse(&parser);
   assert(root == NULL);
+  assert(parser.error.code == ERROR_SYNTAX);
+  assert(parser.error.line == 0);
+
+  // errors from the tokenizer propagate to the parser
+  init_parser(&parser, allocator, "\"hello");
+  assert(parse(&parser) == NULL);
+  assert(parser.error.code == ERROR_SYNTAX);
+  assert(strcmp(parser.error.message, "string is missing a closing quote") == 0);
+
+  // arena too small for a node
+  Arena small_arena;
+  arena_init(&small_arena, buffer, 1);
+  init_parser(&parser, arena_allocator(&small_arena), "12");
+  assert(parse(&parser) == NULL);
+  assert(parser.error.code == ERROR_OUT_OF_MEMORY);
 
 	return 0;
 }

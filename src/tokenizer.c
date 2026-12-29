@@ -1,5 +1,4 @@
 #include <string.h>
-#include <assert.h>
 #include "tokenizer.h"
 
 void init_tokenizer(Tokenizer *tokenizer, const char *source) {
@@ -9,6 +8,21 @@ void init_tokenizer(Tokenizer *tokenizer, const char *source) {
 	tokenizer->indent_stack_top = 0;
 	tokenizer->cur_indent_stack_pointer = 0;
 	tokenizer->bol = 1;
+	tokenizer->error = (Error){ .code = ERROR_NONE };
+}
+
+static Token error(Tokenizer *tokenizer, const char *message) {
+	tokenizer->error = (Error){
+		.code = ERROR_SYNTAX,
+		.message = message,
+		.line = tokenizer->line
+	};
+	return (Token){
+		.type = TOKEN_ERROR,
+		.start = tokenizer->current,
+		.length = 0,
+		.line = tokenizer->line
+	};
 }
 
 Token scan_token(Tokenizer *tokenizer) {
@@ -21,8 +35,8 @@ Token scan_token(Tokenizer *tokenizer) {
 	}
 
 	// no tabs in middle of line
-	if (!tokenizer->bol) {
-		assert(*tokenizer->current != '\t');
+	if (!tokenizer->bol && *tokenizer->current == '\t') {
+		return error(tokenizer, "unexpected tab in the middle of a line");
 	}
 
 	while (*tokenizer->current == '\t' && tokenizer->cur_indent_stack_pointer < tokenizer->indent_stack_top) {
@@ -46,7 +60,9 @@ Token scan_token(Tokenizer *tokenizer) {
 	switch (*token.start) {
 		// whitespace
 		case '\t':
-			assert(tokenizer->indent_stack_top <= max_indent_stack_size - 1);
+			if (tokenizer->indent_stack_top >= max_indent_stack_size) {
+				return error(tokenizer, "too many levels of indentation");
+			}
 			tokenizer->bol = 1; 
 			token.type = TOKEN_INDENT;
 			token.length = 1;
@@ -99,8 +115,9 @@ Token scan_token(Tokenizer *tokenizer) {
 			token.length = 1;
 			tokenizer->current += 1;
 			while (*tokenizer->current != '"') {
-				assert(*tokenizer->current != '\0');
-				assert(*tokenizer->current != '\n');
+				if (*tokenizer->current == '\0' || *tokenizer->current == '\n') {
+					return error(tokenizer, "string is missing a closing quote");
+				}
 				token.length += 1;
 				tokenizer->current += 1;
 			}
@@ -138,10 +155,14 @@ Token scan_token(Tokenizer *tokenizer) {
 			if (token.length == 3 && strncmp(token.start, def_str, token.length) == 0) {
 				token.type = TOKEN_DEF;
 			} else if (only_numbers) {
-				assert(!first_val_is_zero);
+				if (first_val_is_zero) {
+					return error(tokenizer, "integer cannot start with 0");
+				}
 				token.type = TOKEN_INTEGER;
 			} else {
-				assert(!first_val_is_num);
+				if (first_val_is_num) {
+					return error(tokenizer, "identifier cannot start with a number");
+				}
 				token.type = TOKEN_IDENTIFIER;
 			}
 			

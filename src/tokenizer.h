@@ -2,6 +2,8 @@
 #define TOKENIZER_H
 
 #include <stdint.h>
+#include "error.h"
+
 typedef enum {
 	TOKEN_DEF,              // 'def' part of defining a function
 	TOKEN_IDENTIFIER, 	// ex: print, main, x, foo, bar, etc. (cannot start with num)
@@ -15,7 +17,8 @@ typedef enum {
 	TOKEN_NEWLINE,          // new line
 	TOKEN_INDENT, 	        // indentation
 	TOKEN_DEDENT, 	        // undoing indentation
-	TOKEN_EOF               // end of file
+	TOKEN_EOF,              // end of file
+	TOKEN_ERROR             // invalid source, see error in Tokenizer
 } TokenType;
 
 typedef struct {
@@ -33,6 +36,7 @@ typedef struct {
 	int indent_stack_top;
 	int cur_indent_stack_pointer;
 	int bol;
+	Error error;
 } Tokenizer;
 
 void init_tokenizer(Tokenizer *tokenizer, const char *source);
