@@ -32,6 +32,17 @@ TEST_CASE("parses addition") {
   CHECK(std::get<NodeInteger>(add.right->as).value == 3);
 }
 
+TEST_CASE("parses subtraction") {
+  Parser parser("1 + 2 - 3");
+  auto root = parser.parse();
+  REQUIRE(root.has_value());
+  auto &subtract = std::get<NodeMinus>((*root)->as);
+  auto &left = std::get<NodeAdd>(subtract.left->as);
+  CHECK(std::get<NodeInteger>(left.left->as).value == 1);
+  CHECK(std::get<NodeInteger>(left.right->as).value == 2);
+  CHECK(std::get<NodeInteger>(subtract.right->as).value == 3);
+}
+
 TEST_CASE("errors from the tokenizer propagate to the parser") {
   Parser parser("\"hello");
   auto root = parser.parse();

@@ -21,12 +21,17 @@ struct NodeAdd {
   std::unique_ptr<Node> right;
 };
 
+struct NodeMinus {
+  std::unique_ptr<Node> left;
+  std::unique_ptr<Node> right;
+};
+
 struct NodeInteger {
   int value;
 };
 
 struct Node {
-  std::variant<NodeFunction, NodeInteger, NodeNegate, NodeAdd> as;
+  std::variant<NodeFunction, NodeInteger, NodeNegate, NodeAdd, NodeMinus> as;
 };
 
 class Parser {
@@ -67,23 +72,29 @@ public:
   explicit Parser(std::string_view source) : tokenizer(source) {}
 
   std::expected<std::unique_ptr<Node>, Error> parse() {
-    auto node = parse_value();
+    auto root = parse_value();
 
-    if (!node) {
-      return std::unexpected(node.error());
+    if (!root) {
+      return std::unexpected(root.error());
     }
 
     auto next_token = tokenizer.peek();
 
-    while (next_token && next_token->type == TokenType::Plus) {
+    constexpr std::array add_operators = {TokenType::Plus, TokenType::Minus};
+
+    while (next_token && std::ranges::contains(add_operators, next_token->type)) {
       tokenizer.next();
       auto right = parse_value();
       if (!right) {
         return std::unexpected(right.error());
       }
-      auto new_node = std::make_unique<Node>();
-      new_node->as = NodeAdd{.left = std::move(*node), .right = std::move(*right)};
-      node = std::move(new_node);
+      auto operation = std::make_unique<Node>();
+      if (next_token->type == TokenType::Plus) {
+        operation->as = NodeAdd{.left = std::move(*root), .right = std::move(*right)};
+      } else if (next_token->type == TokenType::Minus) {
+        operation->as = NodeMinus{.left = std::move(*root), .right = std::move(*right)};
+      }
+      root = std::move(operation);
       next_token = tokenizer.peek();
     }
 
@@ -91,7 +102,7 @@ public:
       return std::unexpected(next_token.error());
     }
 
-    return node;
+    return root;
   }
 };
 
