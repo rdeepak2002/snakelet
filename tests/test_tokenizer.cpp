@@ -64,6 +64,16 @@ TEST_CASE("multiplication") {
   validate_token(tokenizer.next(), TokenType::Eof, "", 1);
 }
 
+TEST_CASE("division") {
+  Tokenizer tokenizer("6/x / 3");
+  validate_token(tokenizer.next(), TokenType::Integer, "6", 1);
+  validate_token(tokenizer.next(), TokenType::Slash, "/", 1);
+  validate_token(tokenizer.next(), TokenType::Identifier, "x", 1);
+  validate_token(tokenizer.next(), TokenType::Slash, "/", 1);
+  validate_token(tokenizer.next(), TokenType::Integer, "3", 1);
+  validate_token(tokenizer.next(), TokenType::Eof, "", 1);
+}
+
 TEST_CASE("zero by itself is an integer") {
   Tokenizer tokenizer("0");
   validate_token(tokenizer.next(), TokenType::Integer, "0", 1);

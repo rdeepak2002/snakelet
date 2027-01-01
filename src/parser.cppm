@@ -31,6 +31,11 @@ struct NodeMultiply {
   std::unique_ptr<Node> right;
 };
 
+struct NodeDivide {
+  std::unique_ptr<Node> left;
+  std::unique_ptr<Node> right;
+};
+
 struct NodeInteger {
   int value;
 };
@@ -40,7 +45,8 @@ struct NodeFloat {
 };
 
 struct Node {
-  std::variant<NodeFunction, NodeInteger, NodeFloat, NodeNegate, NodeAdd, NodeMinus, NodeMultiply>
+  std::variant<NodeFunction, NodeInteger, NodeFloat, NodeNegate, NodeAdd, NodeMinus, NodeMultiply,
+               NodeDivide>
       as;
 };
 
@@ -101,30 +107,36 @@ private:
     return std::unexpected(Error{ErrorCode::UnexpectedToken, "unexpected token", token->line});
   }
 
-  std::expected<std::unique_ptr<Node>, Error> parse_multiplication() {
+  std::expected<std::unique_ptr<Node>, Error> parse_multiplication_or_division() {
     auto right = parse_value();
     if (!right) {
       return std::unexpected(right.error());
     }
-    // multiply all * together first before + or -
     auto after_right = tokenizer.peek();
-    while (after_right && after_right->type == TokenType::Star) {
+
+    constexpr std::array operators = {TokenType::Star, TokenType::Slash};
+
+    while (after_right && std::ranges::contains(operators, after_right->type)) {
       std::ignore = tokenizer.next();
-      auto multiply_right = parse_value();
-      if (!multiply_right) {
-        return std::unexpected(multiply_right.error());
+      auto next_value = parse_value();
+      if (!next_value) {
+        return std::unexpected(next_value.error());
       }
-      auto multiply_operation = std::make_unique<Node>();
-      multiply_operation->as =
-          NodeMultiply{.left = std::move(*right), .right = std::move(*multiply_right)};
-      right = std::move(multiply_operation);
+      auto operation = std::make_unique<Node>();
+      if (after_right->type == TokenType::Star) {
+        operation->as = NodeMultiply{.left = std::move(*right), .right = std::move(*next_value)};
+      } else if (after_right->type == TokenType::Slash) {
+        operation->as = NodeDivide{.left = std::move(*right), .right = std::move(*next_value)};
+      }
+      right = std::move(operation);
       after_right = tokenizer.peek();
     }
     return right;
   }
 
   std::expected<std::unique_ptr<Node>, Error> parse_addition_or_subtraction() {
-    auto root = parse_multiplication();
+    // do all * and / first before + or -
+    auto root = parse_multiplication_or_division();
 
     if (!root) {
       return std::unexpected(root.error());
@@ -132,11 +144,11 @@ private:
 
     auto next_token = tokenizer.peek();
 
-    constexpr std::array add_operators = {TokenType::Plus, TokenType::Minus};
+    constexpr std::array operators = {TokenType::Plus, TokenType::Minus};
 
-    while (next_token && std::ranges::contains(add_operators, next_token->type)) {
+    while (next_token && std::ranges::contains(operators, next_token->type)) {
       std::ignore = tokenizer.next();
-      auto right = parse_multiplication();
+      auto right = parse_multiplication_or_division();
       if (!right) {
         return std::unexpected(right.error());
       }

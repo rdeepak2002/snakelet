@@ -83,6 +83,17 @@ TEST_CASE("parses multiplication at the start") {
   CHECK(std::get<NodeInteger>(add.right->as).value == 4);
 }
 
+TEST_CASE("parses division") {
+  Parser parser("8 / 4 * 2");
+  auto root = parser.parse();
+  REQUIRE(root.has_value());
+  auto &multiply = std::get<NodeMultiply>((*root)->as);
+  auto &left = std::get<NodeDivide>(multiply.left->as);
+  CHECK(std::get<NodeInteger>(left.left->as).value == 8);
+  CHECK(std::get<NodeInteger>(left.right->as).value == 4);
+  CHECK(std::get<NodeInteger>(multiply.right->as).value == 2);
+}
+
 TEST_CASE("errors from the tokenizer propagate to the parser") {
   Parser parser("\"hello");
   auto root = parser.parse();

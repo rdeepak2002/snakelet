@@ -17,6 +17,7 @@ enum class TokenType {
   Plus,        // ex: +
   Minus,       // ex: -
   Star,        // ex: *
+  Slash,       // ex: /
   Newline,     // new line
   Indent,      // indentation
   Dedent,      // undoing indentation
@@ -129,6 +130,11 @@ public:
         length = 1;
         current += 1;
         break;
+      case '/':
+        token.type = TokenType::Slash;
+        length = 1;
+        current += 1;
+        break;
       case '(':
         token.type = TokenType::LeftParen;
         length = 1;
@@ -180,7 +186,7 @@ public:
         while (peek_character() != ' ' && peek_character() != '\n' && peek_character() != '(' &&
                peek_character() != ')' && peek_character() != ':' && peek_character() != '"' &&
                peek_character() != '\t' && peek_character() != '\0' && peek_character() != '+' &&
-               peek_character() != '-' && peek_character() != '*') {
+               peek_character() != '-' && peek_character() != '*' && peek_character() != '/') {
           if (first_val_is_num && peek_character() == '.') {
             if (seen_dot) {
               return std::unexpected(
