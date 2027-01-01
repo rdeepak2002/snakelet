@@ -83,7 +83,7 @@ public:
     constexpr std::array add_operators = {TokenType::Plus, TokenType::Minus};
 
     while (next_token && std::ranges::contains(add_operators, next_token->type)) {
-      tokenizer.next();
+      std::ignore = tokenizer.next();
       auto right = parse_value();
       if (!right) {
         return std::unexpected(right.error());

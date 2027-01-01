@@ -13,6 +13,10 @@ target_compile_options(snakelet_lib PRIVATE -Wall -Wextra)
 # 2. Build the CLI
 add_executable(snakelet cli/main.cpp)
 target_link_libraries(snakelet PRIVATE snakelet_lib)
+target_compile_options(snakelet PRIVATE -Wall -Wextra)
+
+# warnings are errors, except when snakelet is part of another project
+set_target_properties(snakelet_lib snakelet PROPERTIES COMPILE_WARNING_AS_ERROR ${PROJECT_IS_TOP_LEVEL})
 
 # 3. Build the Tests
 if(PROJECT_IS_TOP_LEVEL)
