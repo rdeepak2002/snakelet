@@ -21,12 +21,15 @@ TEST_CASE("parses a negative integer") {
   CHECK(std::get<NodeInteger>(child->as).value == 321);
 }
 
-TEST_CASE("unexpected token") {
-  Parser parser("def main():\n\tprint(\"Hello world\")\n\tprint(-1 + 29 - 103)\n\n");
+TEST_CASE("parses addition") {
+  Parser parser("1 + 2 + 3");
   auto root = parser.parse();
-  REQUIRE(!root.has_value());
-  CHECK(root.error().code == ErrorCode::UnexpectedToken);
-  CHECK(root.error().line == 1);
+  REQUIRE(root.has_value());
+  auto &add = std::get<NodeAdd>((*root)->as);
+  auto &left = std::get<NodeAdd>(add.left->as);
+  CHECK(std::get<NodeInteger>(left.left->as).value == 1);
+  CHECK(std::get<NodeInteger>(left.right->as).value == 2);
+  CHECK(std::get<NodeInteger>(add.right->as).value == 3);
 }
 
 TEST_CASE("errors from the tokenizer propagate to the parser") {

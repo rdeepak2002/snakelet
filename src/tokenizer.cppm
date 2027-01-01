@@ -38,28 +38,33 @@ private:
   int cur_indent_stack_pointer = 0;
   bool bol = true;
 
-  char peek() {
+  char peek_character() const {
     return current < source.size() ? source[current] : '\0';
   }
 public:
   explicit Tokenizer(std::string_view source) : source(source) {}
 
-  std::expected<Token, Error> scan() {
+  std::expected<Token, Error> peek() const {
+    Tokenizer copy = *this;
+    return copy.next();
+  }
+
+  std::expected<Token, Error> next() {
     Token token;
     token.line = line;
 
     // ignore white space
-    while (peek() == ' ') {
+    while (peek_character() == ' ') {
       current += 1;
     }
 
     // no tabs in middle of line
-    if (!bol && peek() == '\t') {
+    if (!bol && peek_character() == '\t') {
       return std::unexpected(
           Error{ErrorCode::UnexpectedTab, "unexpected tab in the middle of a line", line});
     }
 
-    while (peek() == '\t' && cur_indent_stack_pointer < indent_stack_top) {
+    while (peek_character() == '\t' && cur_indent_stack_pointer < indent_stack_top) {
       cur_indent_stack_pointer += 1;
       current += 1;
     }
@@ -67,7 +72,7 @@ public:
     start = current;
     int length = 0;
 
-    if (peek() != '\t' && cur_indent_stack_pointer < indent_stack_top) {
+    if (peek_character() != '\t' && cur_indent_stack_pointer < indent_stack_top) {
       indent_stack_top -= 1;
       token.type = TokenType::Dedent;
       token.text = source.substr(start, length);
@@ -78,7 +83,7 @@ public:
 
     int max_indent_stack_size = indent_stack.size();
 
-    switch (peek()) {
+    switch (peek_character()) {
       // whitespace
       case '\t':
         if (indent_stack_top >= max_indent_stack_size) {
@@ -136,8 +141,8 @@ public:
         token.type = TokenType::String;
         length = 1;
         current += 1;
-        while (peek() != '"') {
-          if (peek() == '\0' || peek() == '\n') {
+        while (peek_character() != '"') {
+          if (peek_character() == '\0' || peek_character() == '\n') {
             return std::unexpected(
                 Error{ErrorCode::UnclosedString, "string is missing a closing quote", line});
           }
@@ -157,17 +162,18 @@ public:
         bool first_val_is_num = false;
         bool first_val_is_zero = false;
 
-        if (peek() >= '0' && peek() <= '9') {
+        if (peek_character() >= '0' && peek_character() <= '9') {
           first_val_is_num = true;
-          if (peek() == '0') {
+          if (peek_character() == '0') {
             first_val_is_zero = true;
           }
         }
 
-        while (peek() != ' ' && peek() != '\n' && peek() != '(' && peek() != ')' && peek() != ':' &&
-               peek() != '"' && peek() != '\t' && peek() != '\0' && peek() != '+' &&
-               peek() != '-') {
-          if (peek() < '0' || peek() > '9') {
+        while (peek_character() != ' ' && peek_character() != '\n' && peek_character() != '(' &&
+               peek_character() != ')' && peek_character() != ':' && peek_character() != '"' &&
+               peek_character() != '\t' && peek_character() != '\0' && peek_character() != '+' &&
+               peek_character() != '-') {
+          if (peek_character() < '0' || peek_character() > '9') {
             only_numbers = false;
           }
           current += 1;

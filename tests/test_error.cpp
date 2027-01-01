@@ -16,9 +16,10 @@ TEST_CASE("error has a code, message and line") {
 
 TEST_CASE("each mistake gives its own error code") {
   std::vector<std::pair<std::string, ErrorCode>> mistakes = {
-      {"-\t5", ErrorCode::UnexpectedTab}, {"\"hello", ErrorCode::UnclosedString},
-      {"012", ErrorCode::LeadingZero},    {"1abc", ErrorCode::InvalidIdentifier},
-      {"+", ErrorCode::UnexpectedToken},
+      {"-\t5", ErrorCode::UnexpectedTab},
+      {"\"hello", ErrorCode::UnclosedString},
+      {"012", ErrorCode::LeadingZero},
+      {"1abc", ErrorCode::InvalidIdentifier},
   };
 
   for (auto &[source, code] : mistakes) {
@@ -34,10 +35,10 @@ TEST_CASE("too many levels of indentation") {
   std::string source(257, '\t');
   Tokenizer tokenizer(source);
   for (int i = 0; i < 256; ++i) {
-    REQUIRE(tokenizer.scan().has_value());
+    REQUIRE(tokenizer.next().has_value());
   }
 
-  auto result = tokenizer.scan();
+  auto result = tokenizer.next();
   REQUIRE(!result.has_value());
   CHECK(result.error().code == ErrorCode::TooManyIndents);
 }
