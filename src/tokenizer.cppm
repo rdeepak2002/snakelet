@@ -13,6 +13,7 @@ enum class TokenType {
   Colon,       // ex: :
   String,      // ex: "Hello World"
   Integer,     // ex: 123
+  Float,       // ex: 1.5
   Plus,        // ex: +
   Minus,       // ex: -
   Star,        // ex: *
@@ -167,6 +168,7 @@ public:
         bool only_numbers = true;
         bool first_val_is_num = false;
         bool first_val_is_zero = false;
+        bool seen_dot = false;
 
         if (peek_character() >= '0' && peek_character() <= '9') {
           first_val_is_num = true;
@@ -179,7 +181,13 @@ public:
                peek_character() != ')' && peek_character() != ':' && peek_character() != '"' &&
                peek_character() != '\t' && peek_character() != '\0' && peek_character() != '+' &&
                peek_character() != '-' && peek_character() != '*') {
-          if (peek_character() < '0' || peek_character() > '9') {
+          if (first_val_is_num && peek_character() == '.') {
+            if (seen_dot) {
+              return std::unexpected(
+                  Error{ErrorCode::TooManyDots, "number cannot have more than one dot", line});
+            }
+            seen_dot = true;
+          } else if (peek_character() < '0' || peek_character() > '9') {
             only_numbers = false;
           }
           current += 1;
@@ -191,11 +199,11 @@ public:
         if (source.substr(start, length) == def_str) {
           token.type = TokenType::Def;
         } else if (only_numbers) {
-          if (first_val_is_zero && length > 1) {
+          if (first_val_is_zero && length > 1 && !seen_dot) {
             return std::unexpected(
                 Error{ErrorCode::LeadingZero, "integer cannot start with 0", line});
           }
-          token.type = TokenType::Integer;
+          token.type = seen_dot ? TokenType::Float : TokenType::Integer;
         } else {
           if (first_val_is_num) {
             return std::unexpected(

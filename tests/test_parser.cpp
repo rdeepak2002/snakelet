@@ -13,6 +13,13 @@ TEST_CASE("parses an integer") {
   CHECK(std::get<NodeInteger>((*root)->as).value == 12);
 }
 
+TEST_CASE("parses a float") {
+  Parser parser("1.5");
+  auto root = parser.parse();
+  REQUIRE(root.has_value());
+  CHECK(std::get<NodeFloat>((*root)->as).value == 1.5);
+}
+
 TEST_CASE("parses a negative integer") {
   Parser parser("-321");
   auto root = parser.parse();

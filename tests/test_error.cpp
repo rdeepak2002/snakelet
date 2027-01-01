@@ -16,9 +16,8 @@ TEST_CASE("error has a code, message and line") {
 
 TEST_CASE("each mistake gives its own error code") {
   std::vector<std::pair<std::string, ErrorCode>> mistakes = {
-      {"-\t5", ErrorCode::UnexpectedTab},
-      {"\"hello", ErrorCode::UnclosedString},
-      {"012", ErrorCode::LeadingZero},
+      {"-\t5", ErrorCode::UnexpectedTab},     {"\"hello", ErrorCode::UnclosedString},
+      {"012", ErrorCode::LeadingZero},        {"1.2.3", ErrorCode::TooManyDots},
       {"1abc", ErrorCode::InvalidIdentifier},
   };
 

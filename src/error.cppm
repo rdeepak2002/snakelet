@@ -9,6 +9,7 @@ enum class ErrorCode {
   TooManyIndents,
   UnclosedString,
   LeadingZero,
+  TooManyDots,
   InvalidIdentifier,
   UnexpectedToken
 };

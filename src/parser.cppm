@@ -35,8 +35,13 @@ struct NodeInteger {
   int value;
 };
 
+struct NodeFloat {
+  double value;
+};
+
 struct Node {
-  std::variant<NodeFunction, NodeInteger, NodeNegate, NodeAdd, NodeMinus, NodeMultiply> as;
+  std::variant<NodeFunction, NodeInteger, NodeFloat, NodeNegate, NodeAdd, NodeMinus, NodeMultiply>
+      as;
 };
 
 class Parser {
@@ -83,6 +88,13 @@ private:
         value = value * 10 + (token->text[i] - '0');
       }
       node->as = NodeInteger{.value = value};
+      return node;
+    }
+
+    if (token->type == TokenType::Float) {
+      double value = 0;
+      std::from_chars(token->text.data(), token->text.data() + token->text.size(), value);
+      node->as = NodeFloat{.value = value};
       return node;
     }
 
