@@ -18,4 +18,9 @@ target_link_libraries(snakelet PRIVATE snakelet_lib)
 if(PROJECT_IS_TOP_LEVEL)
   enable_testing()
   add_subdirectory(tests)
+
+  # fails if a file isn't formatted
+  find_program(CLANG_FORMAT clang-format HINTS $ENV{HOME}/.local/share/nvim/mason/bin)
+  file(GLOB SOURCES CONFIGURE_DEPENDS src/*.cppm cli/*.cpp tests/*.cpp)
+  add_test(NAME formatting COMMAND ${CLANG_FORMAT} --dry-run -Werror ${SOURCES})
 endif()

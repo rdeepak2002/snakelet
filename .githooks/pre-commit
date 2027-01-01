@@ -1,0 +1,23 @@
+#!/bin/sh
+# Formats the C++ files being committed. If any needed it, the commit stops so
+# you can look at the changes and add them.
+PATH="$HOME/.local/share/nvim/mason/bin:$PATH"
+
+if ! command -v clang-format >/dev/null; then
+  echo "clang-format is not installed, so the formatting can't be checked"
+  exit 1
+fi
+
+failed=0
+for file in $(git diff --cached --name-only --diff-filter=ACMR -- '*.cpp' '*.cppm'); do
+  if ! git show ":$file" | clang-format --dry-run -Werror --assume-filename="$file" 2>/dev/null; then
+    clang-format -i "$file"
+    echo "formatted $file"
+    failed=1
+  fi
+done
+
+if [ $failed = 1 ]; then
+  echo "Commit stopped. Check the changes, git add them, and commit again."
+fi
+exit $failed

@@ -15,15 +15,19 @@ jobs:
     # 1. Check out your code
     - uses: actions/checkout@v7
 
-    # 2. Configure CMake (S = source dir, B = build dir)
+    # 2. Install the formatter (same version as in Neovim)
+    - name: Install clang-format
+      run: pipx install clang-format==23.1.8
+
+    # 3. Configure CMake (S = source dir, B = build dir)
     - name: Configure CMake
       run: cmake -S . -B build -G Ninja
 
-    # 3. Compile the project
+    # 4. Compile the project
     - name: Build
       run: cmake --build build
 
-    # 4. Run Tests using CTest
+    # 5. Run Tests using CTest
     # --output-on-failure is CRITICAL: it prints the logs if a test fails
     - name: Run Tests
       run: |
