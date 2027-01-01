@@ -45,6 +45,22 @@ private:
       return std::unexpected(token.error());
     }
 
+    if (token->type == TokenType::LeftParen) {
+      auto inner_expression = parse();
+      if (!inner_expression) {
+        return std::unexpected(inner_expression.error());
+      }
+      token = tokenizer.next();
+      if (!token) {
+        return std::unexpected(token.error());
+      }
+      if (token->type != TokenType::RightParen) {
+        return std::unexpected(
+            Error{ErrorCode::UnexpectedToken, "missing a closing parenthesis", token->line});
+      }
+      return inner_expression;
+    }
+
     auto node = std::make_unique<Node>();
 
     if (token->type == TokenType::Minus) {
