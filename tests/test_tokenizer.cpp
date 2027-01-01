@@ -54,6 +54,16 @@ TEST_CASE("tokenizes a program") {
   validate_token(tokenizer.next(), TokenType::Eof, "", 5);
 }
 
+TEST_CASE("multiplication") {
+  Tokenizer tokenizer("2*x * 3");
+  validate_token(tokenizer.next(), TokenType::Integer, "2", 1);
+  validate_token(tokenizer.next(), TokenType::Star, "*", 1);
+  validate_token(tokenizer.next(), TokenType::Identifier, "x", 1);
+  validate_token(tokenizer.next(), TokenType::Star, "*", 1);
+  validate_token(tokenizer.next(), TokenType::Integer, "3", 1);
+  validate_token(tokenizer.next(), TokenType::Eof, "", 1);
+}
+
 // invalid source gives an error instead of crashing
 TEST_CASE("string is missing a closing quote") {
   Tokenizer tokenizer("\n\"hello");

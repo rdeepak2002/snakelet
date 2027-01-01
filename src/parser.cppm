@@ -26,12 +26,17 @@ struct NodeMinus {
   std::unique_ptr<Node> right;
 };
 
+struct NodeMultiply {
+  std::unique_ptr<Node> left;
+  std::unique_ptr<Node> right;
+};
+
 struct NodeInteger {
   int value;
 };
 
 struct Node {
-  std::variant<NodeFunction, NodeInteger, NodeNegate, NodeAdd, NodeMinus> as;
+  std::variant<NodeFunction, NodeInteger, NodeNegate, NodeAdd, NodeMinus, NodeMultiply> as;
 };
 
 class Parser {
@@ -46,7 +51,7 @@ private:
     }
 
     if (token->type == TokenType::LeftParen) {
-      auto inner_expression = parse();
+      auto inner_expression = parse_addition_or_subtraction();
       if (!inner_expression) {
         return std::unexpected(inner_expression.error());
       }
@@ -84,11 +89,30 @@ private:
     return std::unexpected(Error{ErrorCode::UnexpectedToken, "unexpected token", token->line});
   }
 
-public:
-  explicit Parser(std::string_view source) : tokenizer(source) {}
+  std::expected<std::unique_ptr<Node>, Error> parse_multiplication() {
+    auto right = parse_value();
+    if (!right) {
+      return std::unexpected(right.error());
+    }
+    // multiply all * together first before + or -
+    auto after_right = tokenizer.peek();
+    while (after_right && after_right->type == TokenType::Star) {
+      std::ignore = tokenizer.next();
+      auto multiply_right = parse_value();
+      if (!multiply_right) {
+        return std::unexpected(multiply_right.error());
+      }
+      auto multiply_operation = std::make_unique<Node>();
+      multiply_operation->as =
+          NodeMultiply{.left = std::move(*right), .right = std::move(*multiply_right)};
+      right = std::move(multiply_operation);
+      after_right = tokenizer.peek();
+    }
+    return right;
+  }
 
-  std::expected<std::unique_ptr<Node>, Error> parse() {
-    auto root = parse_value();
+  std::expected<std::unique_ptr<Node>, Error> parse_addition_or_subtraction() {
+    auto root = parse_multiplication();
 
     if (!root) {
       return std::unexpected(root.error());
@@ -100,7 +124,7 @@ public:
 
     while (next_token && std::ranges::contains(add_operators, next_token->type)) {
       std::ignore = tokenizer.next();
-      auto right = parse_value();
+      auto right = parse_multiplication();
       if (!right) {
         return std::unexpected(right.error());
       }
@@ -119,6 +143,13 @@ public:
     }
 
     return root;
+  }
+
+public:
+  explicit Parser(std::string_view source) : tokenizer(source) {}
+
+  std::expected<std::unique_ptr<Node>, Error> parse() {
+    return parse_addition_or_subtraction();
   }
 };
 

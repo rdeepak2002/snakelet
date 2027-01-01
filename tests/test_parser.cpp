@@ -54,6 +54,28 @@ TEST_CASE("parses parentheses") {
   CHECK(std::get<NodeInteger>(right.right->as).value == 3);
 }
 
+TEST_CASE("parses multiplication") {
+  Parser parser("1 + 2 * 3");
+  auto root = parser.parse();
+  REQUIRE(root.has_value());
+  auto &add = std::get<NodeAdd>((*root)->as);
+  auto &right = std::get<NodeMultiply>(add.right->as);
+  CHECK(std::get<NodeInteger>(add.left->as).value == 1);
+  CHECK(std::get<NodeInteger>(right.left->as).value == 2);
+  CHECK(std::get<NodeInteger>(right.right->as).value == 3);
+}
+
+TEST_CASE("parses multiplication at the start") {
+  Parser parser("2 * 3 + 4");
+  auto root = parser.parse();
+  REQUIRE(root.has_value());
+  auto &add = std::get<NodeAdd>((*root)->as);
+  auto &left = std::get<NodeMultiply>(add.left->as);
+  CHECK(std::get<NodeInteger>(left.left->as).value == 2);
+  CHECK(std::get<NodeInteger>(left.right->as).value == 3);
+  CHECK(std::get<NodeInteger>(add.right->as).value == 4);
+}
+
 TEST_CASE("errors from the tokenizer propagate to the parser") {
   Parser parser("\"hello");
   auto root = parser.parse();

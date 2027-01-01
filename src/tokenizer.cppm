@@ -15,6 +15,7 @@ enum class TokenType {
   Integer,     // ex: 123
   Plus,        // ex: +
   Minus,       // ex: -
+  Star,        // ex: *
   Newline,     // new line
   Indent,      // indentation
   Dedent,      // undoing indentation
@@ -122,6 +123,11 @@ public:
         length = 1;
         current += 1;
         break;
+      case '*':
+        token.type = TokenType::Star;
+        length = 1;
+        current += 1;
+        break;
       case '(':
         token.type = TokenType::LeftParen;
         length = 1;
@@ -172,7 +178,7 @@ public:
         while (peek_character() != ' ' && peek_character() != '\n' && peek_character() != '(' &&
                peek_character() != ')' && peek_character() != ':' && peek_character() != '"' &&
                peek_character() != '\t' && peek_character() != '\0' && peek_character() != '+' &&
-               peek_character() != '-') {
+               peek_character() != '-' && peek_character() != '*') {
           if (peek_character() < '0' || peek_character() > '9') {
             only_numbers = false;
           }
