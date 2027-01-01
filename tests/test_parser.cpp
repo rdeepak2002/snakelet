@@ -101,6 +101,19 @@ TEST_CASE("parses division") {
   CHECK(std::get<NodeInteger>(multiply.right->as).value == 2);
 }
 
+TEST_CASE("parses an identifier") {
+  Parser parser("4 * (x + y) + 5");
+  auto root = parser.parse();
+  REQUIRE(root.has_value());
+  auto &add = std::get<NodeAdd>((*root)->as);
+  auto &left = std::get<NodeMultiply>(add.left->as);
+  CHECK(std::get<NodeInteger>(left.left->as).value == 4);
+  auto &inner = std::get<NodeAdd>(left.right->as);
+  CHECK(std::get<NodeIdentifier>(inner.left->as).name == "x");
+  CHECK(std::get<NodeIdentifier>(inner.right->as).name == "y");
+  CHECK(std::get<NodeInteger>(add.right->as).value == 5);
+}
+
 TEST_CASE("errors from the tokenizer propagate to the parser") {
   Parser parser("\"hello");
   auto root = parser.parse();

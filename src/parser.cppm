@@ -48,9 +48,13 @@ struct NodeString {
   std::string value;
 };
 
+struct NodeIdentifier {
+  std::string name;
+};
+
 struct Node {
-  std::variant<NodeFunction, NodeInteger, NodeFloat, NodeString, NodeNegate, NodeAdd, NodeMinus,
-               NodeMultiply, NodeDivide>
+  std::variant<NodeFunction, NodeInteger, NodeFloat, NodeString, NodeIdentifier, NodeNegate,
+               NodeAdd, NodeMinus, NodeMultiply, NodeDivide>
       as;
 };
 
@@ -110,6 +114,11 @@ private:
 
     if (token->type == TokenType::String) {
       node->as = NodeString{.value = std::string(token->text.substr(1, token->text.size() - 2))};
+      return node;
+    }
+
+    if (token->type == TokenType::Identifier) {
+      node->as = NodeIdentifier{.name = std::string(token->text.substr(0, token->text.size()))};
       return node;
     }
 
