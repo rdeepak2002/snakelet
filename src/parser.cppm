@@ -52,9 +52,14 @@ struct NodeIdentifier {
   std::string name;
 };
 
+struct NodeFunctionCall {
+  std::string name;
+  std::vector<std::unique_ptr<Node>> args;
+};
+
 struct Node {
-  std::variant<NodeFunction, NodeInteger, NodeFloat, NodeString, NodeIdentifier, NodeNegate,
-               NodeAdd, NodeMinus, NodeMultiply, NodeDivide>
+  std::variant<NodeFunction, NodeInteger, NodeFloat, NodeString, NodeIdentifier, NodeFunctionCall,
+               NodeNegate, NodeAdd, NodeMinus, NodeMultiply, NodeDivide>
       as;
 };
 
@@ -70,7 +75,7 @@ private:
     }
 
     if (token->type == TokenType::LeftParen) {
-      auto inner_expression = parse_addition_or_subtraction();
+      auto inner_expression = parse_expression();
       if (!inner_expression) {
         return std::unexpected(inner_expression.error());
       }
@@ -118,43 +123,70 @@ private:
     }
 
     if (token->type == TokenType::Identifier) {
-      node->as = NodeIdentifier{.name = std::string(token->text.substr(0, token->text.size()))};
+      auto next_token = tokenizer.peek();
+      if (!next_token) {
+        return std::unexpected(next_token.error());
+      }
+      std::string name = std::string(token->text.substr(0, token->text.size()));
+      if (next_token->type == TokenType::LeftParen) {
+        return parse_function_call(name);
+      }
+      node->as = NodeIdentifier{.name = name};
       return node;
     }
 
     return std::unexpected(Error{ErrorCode::UnexpectedToken, "unexpected token", token->line});
   }
 
-  std::expected<std::unique_ptr<Node>, Error> parse_multiplication_or_division() {
-    auto right = parse_value();
-    if (!right) {
-      return std::unexpected(right.error());
+  std::expected<std::unique_ptr<Node>, Error> parse_function_call(const std::string &name) {
+    std::ignore = tokenizer.next();
+    auto next_token = tokenizer.peek();
+    if (!next_token) {
+      return std::unexpected(next_token.error());
     }
-    auto after_right = tokenizer.peek();
-
-    constexpr std::array operators = {TokenType::Star, TokenType::Slash};
-
-    while (after_right && std::ranges::contains(operators, after_right->type)) {
-      std::ignore = tokenizer.next();
-      auto next_value = parse_value();
-      if (!next_value) {
-        return std::unexpected(next_value.error());
+    std::vector<std::unique_ptr<Node>> args;
+    while (next_token->type != TokenType::RightParen) {
+      auto arg = parse_expression();
+      if (!arg) {
+        return std::unexpected(arg.error());
       }
-      auto operation = std::make_unique<Node>();
-      if (after_right->type == TokenType::Star) {
-        operation->as = NodeMultiply{.left = std::move(*right), .right = std::move(*next_value)};
-      } else if (after_right->type == TokenType::Slash) {
-        operation->as = NodeDivide{.left = std::move(*right), .right = std::move(*next_value)};
+      args.emplace_back(std::move(*arg));
+      next_token = tokenizer.peek();
+      if (!next_token) {
+        return std::unexpected(next_token.error());
       }
-      right = std::move(operation);
-      after_right = tokenizer.peek();
+      if (next_token->type != TokenType::RightParen && next_token->type != TokenType::Comma) {
+        return std::unexpected(
+            Error{ErrorCode::UnexpectedToken,
+                  "expected a comma or closing parenthesis after function call argument",
+                  next_token->line});
+      }
+      if (next_token->type == TokenType::Comma) {
+        next_token = tokenizer.next();
+      }
     }
-    return right;
+    std::ignore = tokenizer.next();
+    auto node = std::make_unique<Node>();
+    node->as = NodeFunctionCall{.name = name, .args = std::move(args)};
+    return node;
   }
 
-  std::expected<std::unique_ptr<Node>, Error> parse_addition_or_subtraction() {
-    // do all * and / first before + or -
-    auto root = parse_multiplication_or_division();
+  int operator_priority(TokenType type) const {
+    switch (type) {
+      case TokenType::Plus:
+      case TokenType::Minus:
+        return 1;
+      case TokenType::Star:
+      case TokenType::Slash:
+        return 2;
+      default:
+        return 0;
+    }
+  }
+
+  // uses precedence climbing so * and / are grouped before + and -
+  std::expected<std::unique_ptr<Node>, Error> parse_expression(int min_priority = 1) {
+    auto root = parse_value();
 
     if (!root) {
       return std::unexpected(root.error());
@@ -162,11 +194,9 @@ private:
 
     auto next_token = tokenizer.peek();
 
-    constexpr std::array operators = {TokenType::Plus, TokenType::Minus};
-
-    while (next_token && std::ranges::contains(operators, next_token->type)) {
+    while (next_token && operator_priority(next_token->type) >= min_priority) {
       std::ignore = tokenizer.next();
-      auto right = parse_multiplication_or_division();
+      auto right = parse_expression(operator_priority(next_token->type) + 1);
       if (!right) {
         return std::unexpected(right.error());
       }
@@ -175,6 +205,10 @@ private:
         operation->as = NodeAdd{.left = std::move(*root), .right = std::move(*right)};
       } else if (next_token->type == TokenType::Minus) {
         operation->as = NodeMinus{.left = std::move(*root), .right = std::move(*right)};
+      } else if (next_token->type == TokenType::Star) {
+        operation->as = NodeMultiply{.left = std::move(*root), .right = std::move(*right)};
+      } else if (next_token->type == TokenType::Slash) {
+        operation->as = NodeDivide{.left = std::move(*root), .right = std::move(*right)};
       }
       root = std::move(operation);
       next_token = tokenizer.peek();
@@ -191,7 +225,7 @@ public:
   explicit Parser(std::string_view source) : tokenizer(source) {}
 
   std::expected<std::unique_ptr<Node>, Error> parse() {
-    return parse_addition_or_subtraction();
+    return parse_expression();
   }
 };
 

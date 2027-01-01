@@ -74,6 +74,19 @@ TEST_CASE("division") {
   validate_token(tokenizer.next(), TokenType::Eof, "", 1);
 }
 
+TEST_CASE("commas") {
+  Tokenizer tokenizer("x(a,b, 1)");
+  validate_token(tokenizer.next(), TokenType::Identifier, "x", 1);
+  validate_token(tokenizer.next(), TokenType::LeftParen, "(", 1);
+  validate_token(tokenizer.next(), TokenType::Identifier, "a", 1);
+  validate_token(tokenizer.next(), TokenType::Comma, ",", 1);
+  validate_token(tokenizer.next(), TokenType::Identifier, "b", 1);
+  validate_token(tokenizer.next(), TokenType::Comma, ",", 1);
+  validate_token(tokenizer.next(), TokenType::Integer, "1", 1);
+  validate_token(tokenizer.next(), TokenType::RightParen, ")", 1);
+  validate_token(tokenizer.next(), TokenType::Eof, "", 1);
+}
+
 TEST_CASE("zero by itself is an integer") {
   Tokenizer tokenizer("0");
   validate_token(tokenizer.next(), TokenType::Integer, "0", 1);

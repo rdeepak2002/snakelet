@@ -11,6 +11,7 @@ enum class TokenType {
   LeftParen,   // ex: (
   RightParen,  // ex: )
   Colon,       // ex: :
+  Comma,       // ex: ,
   String,      // ex: "Hello World"
   Integer,     // ex: 123
   Float,       // ex: 1.5
@@ -150,6 +151,11 @@ public:
         length = 1;
         current += 1;
         break;
+      case ',':
+        token.type = TokenType::Comma;
+        length = 1;
+        current += 1;
+        break;
       case '"':
         token.type = TokenType::String;
         length = 1;
@@ -186,7 +192,8 @@ public:
         while (peek_character() != ' ' && peek_character() != '\n' && peek_character() != '(' &&
                peek_character() != ')' && peek_character() != ':' && peek_character() != '"' &&
                peek_character() != '\t' && peek_character() != '\0' && peek_character() != '+' &&
-               peek_character() != '-' && peek_character() != '*' && peek_character() != '/') {
+               peek_character() != '-' && peek_character() != '*' && peek_character() != '/' &&
+               peek_character() != ',') {
           if (first_val_is_num && peek_character() == '.') {
             if (seen_dot) {
               return std::unexpected(

@@ -114,6 +114,56 @@ TEST_CASE("parses an identifier") {
   CHECK(std::get<NodeInteger>(add.right->as).value == 5);
 }
 
+TEST_CASE("parses a call") {
+  Parser parser("print(1 + 2)");
+  auto root = parser.parse();
+  REQUIRE(root.has_value());
+  auto &call = std::get<NodeFunctionCall>((*root)->as);
+  CHECK(call.name == "print");
+  REQUIRE(call.args.size() == 1);
+  auto &argument = std::get<NodeAdd>(call.args[0]->as);
+  CHECK(std::get<NodeInteger>(argument.left->as).value == 1);
+  CHECK(std::get<NodeInteger>(argument.right->as).value == 2);
+}
+
+TEST_CASE("parses a call with no arguments") {
+  Parser parser("print()");
+  auto root = parser.parse();
+  REQUIRE(root.has_value());
+  auto &call = std::get<NodeFunctionCall>((*root)->as);
+  CHECK(call.name == "print");
+  CHECK(call.args.empty());
+}
+
+TEST_CASE("parses addition after a call") {
+  Parser parser("print(1) + 2");
+  auto root = parser.parse();
+  REQUIRE(root.has_value());
+  REQUIRE(std::holds_alternative<NodeAdd>((*root)->as));
+  auto &add = std::get<NodeAdd>((*root)->as);
+  CHECK(std::get<NodeFunctionCall>(add.left->as).name == "print");
+  CHECK(std::get<NodeInteger>(add.right->as).value == 2);
+}
+
+TEST_CASE("parses a call inside a call") {
+  Parser parser("print(print(1), 2)");
+  auto root = parser.parse();
+  REQUIRE(root.has_value());
+  auto &call = std::get<NodeFunctionCall>((*root)->as);
+  REQUIRE(call.args.size() == 2);
+  auto &inner = std::get<NodeFunctionCall>(call.args[0]->as);
+  REQUIRE(inner.args.size() == 1);
+  CHECK(std::get<NodeInteger>(inner.args[0]->as).value == 1);
+  CHECK(std::get<NodeInteger>(call.args[1]->as).value == 2);
+}
+
+TEST_CASE("arguments need a comma between them") {
+  Parser parser("f(1 2)");
+  auto root = parser.parse();
+  REQUIRE(!root.has_value());
+  CHECK(root.error().code == ErrorCode::UnexpectedToken);
+}
+
 TEST_CASE("errors from the tokenizer propagate to the parser") {
   Parser parser("\"hello");
   auto root = parser.parse();
