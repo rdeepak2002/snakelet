@@ -10,6 +10,7 @@ enum class ErrorCode {
   UnclosedString,
   LeadingZero,
   TooManyDots,
+  IntegerTooLarge,
   InvalidIdentifier,
   UnexpectedToken
 };

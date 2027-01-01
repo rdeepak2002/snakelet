@@ -8,8 +8,20 @@ export namespace snakelet {
 
 struct Node;
 
-struct NodeFunction {
-  std::string_view name;
+struct NodeInteger {
+  std::int64_t value;
+};
+
+struct NodeFloat {
+  double value;
+};
+
+struct NodeString {
+  std::string value;
+};
+
+struct NodeIdentifier {
+  std::string name;
 };
 
 struct NodeNegate {
@@ -36,36 +48,105 @@ struct NodeDivide {
   std::unique_ptr<Node> right;
 };
 
-struct NodeInteger {
-  int value;
-};
-
-struct NodeFloat {
-  double value;
-};
-
-struct NodeString {
-  std::string value;
-};
-
-struct NodeIdentifier {
-  std::string name;
-};
-
 struct NodeFunctionCall {
   std::string name;
   std::vector<std::unique_ptr<Node>> args;
 };
 
+struct NodeFunction {
+  std::string_view name;
+};
+
+struct NodeProgram {
+  std::vector<std::unique_ptr<Node>> blocks;
+};
+
 struct Node {
-  std::variant<NodeFunction, NodeInteger, NodeFloat, NodeString, NodeIdentifier, NodeFunctionCall,
-               NodeNegate, NodeAdd, NodeMinus, NodeMultiply, NodeDivide>
+  std::variant<NodeInteger, NodeFloat, NodeString, NodeIdentifier, NodeNegate, NodeAdd, NodeMinus,
+               NodeMultiply, NodeDivide, NodeFunctionCall, NodeFunction, NodeProgram>
       as;
 };
 
 class Parser {
 private:
   Tokenizer tokenizer;
+
+public:
+  explicit Parser(std::string_view source) : tokenizer(source) {}
+
+  std::expected<std::unique_ptr<Node>, Error> parse() {
+    auto blocks = std::vector<std::unique_ptr<Node>>();
+    auto next_token = tokenizer.peek();
+    while (next_token && next_token->type != TokenType::Eof) {
+      auto block = parse_expression();
+      if (!block) {
+        return std::unexpected(block.error());
+      }
+      blocks.emplace_back(std::move(*block));
+      next_token = tokenizer.peek();
+      while (next_token && next_token->type == TokenType::Newline) {
+        std::ignore = tokenizer.next();
+        next_token = tokenizer.peek();
+      }
+    }
+    if (!next_token) {
+      return std::unexpected(next_token.error());
+    }
+    auto node = std::make_unique<Node>();
+    node->as = NodeProgram{.blocks = std::move(blocks)};
+    return node;
+  }
+
+private:
+  // uses precedence climbing so * and / are grouped before + and -
+  std::expected<std::unique_ptr<Node>, Error> parse_expression(int min_priority = 1) {
+    auto root = parse_value();
+
+    if (!root) {
+      return std::unexpected(root.error());
+    }
+
+    auto next_token = tokenizer.peek();
+
+    while (next_token && operator_priority(next_token->type) >= min_priority) {
+      std::ignore = tokenizer.next();
+      auto right = parse_expression(operator_priority(next_token->type) + 1);
+      if (!right) {
+        return std::unexpected(right.error());
+      }
+      auto operation = std::make_unique<Node>();
+      if (next_token->type == TokenType::Plus) {
+        operation->as = NodeAdd{.left = std::move(*root), .right = std::move(*right)};
+      } else if (next_token->type == TokenType::Minus) {
+        operation->as = NodeMinus{.left = std::move(*root), .right = std::move(*right)};
+      } else if (next_token->type == TokenType::Star) {
+        operation->as = NodeMultiply{.left = std::move(*root), .right = std::move(*right)};
+      } else if (next_token->type == TokenType::Slash) {
+        operation->as = NodeDivide{.left = std::move(*root), .right = std::move(*right)};
+      }
+      root = std::move(operation);
+      next_token = tokenizer.peek();
+    }
+
+    if (!next_token) {
+      return std::unexpected(next_token.error());
+    }
+
+    return root;
+  }
+
+  int operator_priority(TokenType type) const {
+    switch (type) {
+      case TokenType::Plus:
+      case TokenType::Minus:
+        return 1;
+      case TokenType::Star:
+      case TokenType::Slash:
+        return 2;
+      default:
+        return 0;
+    }
+  }
 
   std::expected<std::unique_ptr<Node>, Error> parse_value() {
     auto token = tokenizer.next();
@@ -102,9 +183,12 @@ private:
     }
 
     if (token->type == TokenType::Integer) {
-      int value = 0;
-      for (std::size_t i = 0; i < token->text.size(); ++i) {
-        value = value * 10 + (token->text[i] - '0');
+      std::int64_t value = 0;
+      auto result =
+          std::from_chars(token->text.data(), token->text.data() + token->text.size(), value);
+      if (result.ec != std::errc()) {
+        return std::unexpected(
+            Error{ErrorCode::IntegerTooLarge, "integer is too large", token->line});
       }
       node->as = NodeInteger{.value = value};
       return node;
@@ -169,63 +253,6 @@ private:
     auto node = std::make_unique<Node>();
     node->as = NodeFunctionCall{.name = name, .args = std::move(args)};
     return node;
-  }
-
-  int operator_priority(TokenType type) const {
-    switch (type) {
-      case TokenType::Plus:
-      case TokenType::Minus:
-        return 1;
-      case TokenType::Star:
-      case TokenType::Slash:
-        return 2;
-      default:
-        return 0;
-    }
-  }
-
-  // uses precedence climbing so * and / are grouped before + and -
-  std::expected<std::unique_ptr<Node>, Error> parse_expression(int min_priority = 1) {
-    auto root = parse_value();
-
-    if (!root) {
-      return std::unexpected(root.error());
-    }
-
-    auto next_token = tokenizer.peek();
-
-    while (next_token && operator_priority(next_token->type) >= min_priority) {
-      std::ignore = tokenizer.next();
-      auto right = parse_expression(operator_priority(next_token->type) + 1);
-      if (!right) {
-        return std::unexpected(right.error());
-      }
-      auto operation = std::make_unique<Node>();
-      if (next_token->type == TokenType::Plus) {
-        operation->as = NodeAdd{.left = std::move(*root), .right = std::move(*right)};
-      } else if (next_token->type == TokenType::Minus) {
-        operation->as = NodeMinus{.left = std::move(*root), .right = std::move(*right)};
-      } else if (next_token->type == TokenType::Star) {
-        operation->as = NodeMultiply{.left = std::move(*root), .right = std::move(*right)};
-      } else if (next_token->type == TokenType::Slash) {
-        operation->as = NodeDivide{.left = std::move(*root), .right = std::move(*right)};
-      }
-      root = std::move(operation);
-      next_token = tokenizer.peek();
-    }
-
-    if (!next_token) {
-      return std::unexpected(next_token.error());
-    }
-
-    return root;
-  }
-
-public:
-  explicit Parser(std::string_view source) : tokenizer(source) {}
-
-  std::expected<std::unique_ptr<Node>, Error> parse() {
-    return parse_expression();
   }
 };
 
