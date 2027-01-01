@@ -1,20 +1,21 @@
-cmake_minimum_required(VERSION 3.10)
-project(Snakelet VERSION 1.0)
+cmake_minimum_required(VERSION 4.5)
+project(Snakelet VERSION 1.0 LANGUAGES CXX)
 
-set(CMAKE_C_STANDARD 99)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
-# 1. Build the library 
-add_library(snakelet_lib src/snakelet.c src/arena.c src/tokenizer.c src/parser.c)
-target_include_directories(snakelet_lib PUBLIC include PRIVATE src)
+# 1. Build the library
+file(GLOB MODULES CONFIGURE_DEPENDS src/*.cppm)
+add_library(snakelet_lib)
+target_sources(snakelet_lib PUBLIC FILE_SET CXX_MODULES FILES ${MODULES})
+target_compile_features(snakelet_lib PUBLIC cxx_std_23)
+target_compile_options(snakelet_lib PRIVATE -Wall -Wextra)
 
 # 2. Build the CLI
-add_executable(snakelet cli/main.c)
+add_executable(snakelet cli/main.cpp)
 target_link_libraries(snakelet PRIVATE snakelet_lib)
 
 # 3. Build the Tests
-option(BUILD_TESTING "Build the testing tree." ON)
-
-if(BUILD_TESTING)
-    enable_testing()
-    add_subdirectory(tests)
+if(PROJECT_IS_TOP_LEVEL)
+  enable_testing()
+  add_subdirectory(tests)
 endif()

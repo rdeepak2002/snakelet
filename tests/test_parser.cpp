@@ -1,0 +1,38 @@
+#include <catch2/catch_test_macros.hpp>
+
+import std;
+import error;
+import parser;
+
+using namespace snakelet;
+
+TEST_CASE("parses an integer") {
+  Parser parser("12");
+  auto root = parser.parse();
+  REQUIRE(root.has_value());
+  CHECK(std::get<NodeInteger>((*root)->as).value == 12);
+}
+
+TEST_CASE("parses a negative integer") {
+  Parser parser("-321");
+  auto root = parser.parse();
+  REQUIRE(root.has_value());
+  auto &child = std::get<NodeNegate>((*root)->as).child;
+  CHECK(std::get<NodeInteger>(child->as).value == 321);
+}
+
+TEST_CASE("unexpected token") {
+  Parser parser("def main():\n\tprint(\"Hello world\")\n\tprint(-1 + 29 - 103)\n\n");
+  auto root = parser.parse();
+  REQUIRE(!root.has_value());
+  CHECK(root.error().code == ErrorCode::UnexpectedToken);
+  CHECK(root.error().line == 1);
+}
+
+TEST_CASE("errors from the tokenizer propagate to the parser") {
+  Parser parser("\"hello");
+  auto root = parser.parse();
+  REQUIRE(!root.has_value());
+  CHECK(root.error().code == ErrorCode::UnclosedString);
+  CHECK(root.error().message == "string is missing a closing quote");
+}
