@@ -44,9 +44,13 @@ struct NodeFloat {
   double value;
 };
 
+struct NodeString {
+  std::string value;
+};
+
 struct Node {
-  std::variant<NodeFunction, NodeInteger, NodeFloat, NodeNegate, NodeAdd, NodeMinus, NodeMultiply,
-               NodeDivide>
+  std::variant<NodeFunction, NodeInteger, NodeFloat, NodeString, NodeNegate, NodeAdd, NodeMinus,
+               NodeMultiply, NodeDivide>
       as;
 };
 
@@ -101,6 +105,11 @@ private:
       double value = 0;
       std::from_chars(token->text.data(), token->text.data() + token->text.size(), value);
       node->as = NodeFloat{.value = value};
+      return node;
+    }
+
+    if (token->type == TokenType::String) {
+      node->as = NodeString{.value = std::string(token->text.substr(1, token->text.size() - 2))};
       return node;
     }
 
