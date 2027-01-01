@@ -191,7 +191,7 @@ public:
         if (source.substr(start, length) == def_str) {
           token.type = TokenType::Def;
         } else if (only_numbers) {
-          if (first_val_is_zero) {
+          if (first_val_is_zero && length > 1) {
             return std::unexpected(
                 Error{ErrorCode::LeadingZero, "integer cannot start with 0", line});
           }

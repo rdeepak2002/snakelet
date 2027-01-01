@@ -64,6 +64,12 @@ TEST_CASE("multiplication") {
   validate_token(tokenizer.next(), TokenType::Eof, "", 1);
 }
 
+TEST_CASE("zero by itself is an integer") {
+  Tokenizer tokenizer("0");
+  validate_token(tokenizer.next(), TokenType::Integer, "0", 1);
+  validate_token(tokenizer.next(), TokenType::Eof, "", 1);
+}
+
 // invalid source gives an error instead of crashing
 TEST_CASE("string is missing a closing quote") {
   Tokenizer tokenizer("\n\"hello");
