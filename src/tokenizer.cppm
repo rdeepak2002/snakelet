@@ -6,26 +6,38 @@ import error;
 export namespace snakelet {
 
 enum class TokenType {
-  Def,          // 'def' part of defining a function
-  Identifier,   // ex: print, main, x, foo, bar, etc. (cannot start with num)
-  LeftParen,    // ex: (
-  RightParen,   // ex: )
-  Colon,        // ex: :
-  Comma,        // ex: ,
-  String,       // ex: "Hello World"
-  Integer,      // ex: 123
-  Float,        // ex: 1.5
-  Plus,         // ex: +
-  Minus,        // ex: -
-  Star,         // ex: *
-  Slash,        // ex: /
-  Equal,        // ex: =
-  LessThan,     // ex: <
-  GreaterThan,  // ex: >
-  Newline,      // new line
-  Indent,       // indentation
-  Dedent,       // undoing indentation
-  Eof           // end of file
+  Def,                 // 'def' part of defining a function
+  Return,              // ex: return
+  If,                  // ex: if
+  While,               // ex: while
+  For,                 // ex: for
+  In,                  // ex: in
+  And,                 // ex: and
+  Or,                  // ex: or
+  True,                // ex: True
+  False,               // ex: False
+  Identifier,          // ex: print, main, x, foo, bar, etc. (cannot start with num)
+  LeftParen,           // ex: (
+  RightParen,          // ex: )
+  Colon,               // ex: :
+  Comma,               // ex: ,
+  String,              // ex: "Hello World"
+  Integer,             // ex: 123
+  Float,               // ex: 1.5
+  Plus,                // ex: +
+  Minus,               // ex: -
+  Star,                // ex: *
+  Slash,               // ex: /
+  Equal,               // ex: =
+  LessThan,            // ex: <
+  GreaterThan,         // ex: >
+  EqualEqual,          // ex: ==
+  LessThanOrEqual,     // ex: <=
+  GreaterThanOrEqual,  // ex: >=
+  Newline,             // new line
+  Indent,              // indentation
+  Dedent,              // undoing indentation
+  Eof                  // end of file
 };
 
 struct Token {
@@ -168,16 +180,31 @@ public:
         token.type = TokenType::Equal;
         length = 1;
         current += 1;
+        if (peek_character() == '=') {
+          token.type = TokenType::EqualEqual;
+          length = 2;
+          current += 1;
+        }
         break;
       case '<':
         token.type = TokenType::LessThan;
         length = 1;
         current += 1;
+        if (peek_character() == '=') {
+          token.type = TokenType::LessThanOrEqual;
+          length = 2;
+          current += 1;
+        }
         break;
       case '>':
         token.type = TokenType::GreaterThan;
         length = 1;
         current += 1;
+        if (peek_character() == '=') {
+          token.type = TokenType::GreaterThanOrEqual;
+          length = 2;
+          current += 1;
+        }
         break;
       case '"':
         token.type = TokenType::String;
@@ -231,10 +258,28 @@ public:
           length += 1;
         }
 
-        // check if def or identifier
-        std::string_view def_str = "def";
-        if (source.substr(start, length) == def_str) {
+        // check if keyword or identifier
+        std::string_view word = source.substr(start, length);
+        if (word == "def") {
           token.type = TokenType::Def;
+        } else if (word == "return") {
+          token.type = TokenType::Return;
+        } else if (word == "if") {
+          token.type = TokenType::If;
+        } else if (word == "while") {
+          token.type = TokenType::While;
+        } else if (word == "for") {
+          token.type = TokenType::For;
+        } else if (word == "in") {
+          token.type = TokenType::In;
+        } else if (word == "and") {
+          token.type = TokenType::And;
+        } else if (word == "or") {
+          token.type = TokenType::Or;
+        } else if (word == "True") {
+          token.type = TokenType::True;
+        } else if (word == "False") {
+          token.type = TokenType::False;
         } else if (only_numbers) {
           if (first_val_is_zero && length > 1 && !seen_dot) {
             return std::unexpected(

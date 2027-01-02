@@ -111,6 +111,38 @@ TEST_CASE("less than and greater than") {
   validate_token(tokenizer.next(), TokenType::Eof, "", 1);
 }
 
+TEST_CASE("comparisons") {
+  Tokenizer tokenizer("a == b<=c >= 1==2 = 3");
+  validate_token(tokenizer.next(), TokenType::Identifier, "a", 1);
+  validate_token(tokenizer.next(), TokenType::EqualEqual, "==", 1);
+  validate_token(tokenizer.next(), TokenType::Identifier, "b", 1);
+  validate_token(tokenizer.next(), TokenType::LessThanOrEqual, "<=", 1);
+  validate_token(tokenizer.next(), TokenType::Identifier, "c", 1);
+  validate_token(tokenizer.next(), TokenType::GreaterThanOrEqual, ">=", 1);
+  validate_token(tokenizer.next(), TokenType::Integer, "1", 1);
+  validate_token(tokenizer.next(), TokenType::EqualEqual, "==", 1);
+  validate_token(tokenizer.next(), TokenType::Integer, "2", 1);
+  validate_token(tokenizer.next(), TokenType::Equal, "=", 1);
+  validate_token(tokenizer.next(), TokenType::Integer, "3", 1);
+  validate_token(tokenizer.next(), TokenType::Eof, "", 1);
+}
+
+TEST_CASE("keywords") {
+  Tokenizer tokenizer("return if while for in and or True False iffy order");
+  validate_token(tokenizer.next(), TokenType::Return, "return", 1);
+  validate_token(tokenizer.next(), TokenType::If, "if", 1);
+  validate_token(tokenizer.next(), TokenType::While, "while", 1);
+  validate_token(tokenizer.next(), TokenType::For, "for", 1);
+  validate_token(tokenizer.next(), TokenType::In, "in", 1);
+  validate_token(tokenizer.next(), TokenType::And, "and", 1);
+  validate_token(tokenizer.next(), TokenType::Or, "or", 1);
+  validate_token(tokenizer.next(), TokenType::True, "True", 1);
+  validate_token(tokenizer.next(), TokenType::False, "False", 1);
+  validate_token(tokenizer.next(), TokenType::Identifier, "iffy", 1);
+  validate_token(tokenizer.next(), TokenType::Identifier, "order", 1);
+  validate_token(tokenizer.next(), TokenType::Eof, "", 1);
+}
+
 TEST_CASE("blank lines do not end a block") {
   Tokenizer tokenizer("def f():\n"
                       "\ta\n"
