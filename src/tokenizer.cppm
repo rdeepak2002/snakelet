@@ -6,23 +6,26 @@ import error;
 export namespace snakelet {
 
 enum class TokenType {
-  Def,         // 'def' part of defining a function
-  Identifier,  // ex: print, main, x, foo, bar, etc. (cannot start with num)
-  LeftParen,   // ex: (
-  RightParen,  // ex: )
-  Colon,       // ex: :
-  Comma,       // ex: ,
-  String,      // ex: "Hello World"
-  Integer,     // ex: 123
-  Float,       // ex: 1.5
-  Plus,        // ex: +
-  Minus,       // ex: -
-  Star,        // ex: *
-  Slash,       // ex: /
-  Newline,     // new line
-  Indent,      // indentation
-  Dedent,      // undoing indentation
-  Eof          // end of file
+  Def,          // 'def' part of defining a function
+  Identifier,   // ex: print, main, x, foo, bar, etc. (cannot start with num)
+  LeftParen,    // ex: (
+  RightParen,   // ex: )
+  Colon,        // ex: :
+  Comma,        // ex: ,
+  String,       // ex: "Hello World"
+  Integer,      // ex: 123
+  Float,        // ex: 1.5
+  Plus,         // ex: +
+  Minus,        // ex: -
+  Star,         // ex: *
+  Slash,        // ex: /
+  Equal,        // ex: =
+  LessThan,     // ex: <
+  GreaterThan,  // ex: >
+  Newline,      // new line
+  Indent,       // indentation
+  Dedent,       // undoing indentation
+  Eof           // end of file
 };
 
 struct Token {
@@ -156,6 +159,21 @@ public:
         length = 1;
         current += 1;
         break;
+      case '=':
+        token.type = TokenType::Equal;
+        length = 1;
+        current += 1;
+        break;
+      case '<':
+        token.type = TokenType::LessThan;
+        length = 1;
+        current += 1;
+        break;
+      case '>':
+        token.type = TokenType::GreaterThan;
+        length = 1;
+        current += 1;
+        break;
       case '"':
         token.type = TokenType::String;
         length = 1;
@@ -193,7 +211,8 @@ public:
                peek_character() != ')' && peek_character() != ':' && peek_character() != '"' &&
                peek_character() != '\t' && peek_character() != '\0' && peek_character() != '+' &&
                peek_character() != '-' && peek_character() != '*' && peek_character() != '/' &&
-               peek_character() != ',') {
+               peek_character() != ',' && peek_character() != '=' && peek_character() != '<' &&
+               peek_character() != '>') {
           if (first_val_is_num && peek_character() == '.') {
             if (seen_dot) {
               return std::unexpected(

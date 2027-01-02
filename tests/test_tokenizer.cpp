@@ -87,6 +87,30 @@ TEST_CASE("commas") {
   validate_token(tokenizer.next(), TokenType::Eof, "", 1);
 }
 
+TEST_CASE("equals") {
+  Tokenizer tokenizer("x = 5\ny=x");
+  validate_token(tokenizer.next(), TokenType::Identifier, "x", 1);
+  validate_token(tokenizer.next(), TokenType::Equal, "=", 1);
+  validate_token(tokenizer.next(), TokenType::Integer, "5", 1);
+  validate_token(tokenizer.next(), TokenType::Newline, "\n", 1);
+  validate_token(tokenizer.next(), TokenType::Identifier, "y", 2);
+  validate_token(tokenizer.next(), TokenType::Equal, "=", 2);
+  validate_token(tokenizer.next(), TokenType::Identifier, "x", 2);
+  validate_token(tokenizer.next(), TokenType::Eof, "", 2);
+}
+
+TEST_CASE("less than and greater than") {
+  Tokenizer tokenizer("x < 5>y<1");
+  validate_token(tokenizer.next(), TokenType::Identifier, "x", 1);
+  validate_token(tokenizer.next(), TokenType::LessThan, "<", 1);
+  validate_token(tokenizer.next(), TokenType::Integer, "5", 1);
+  validate_token(tokenizer.next(), TokenType::GreaterThan, ">", 1);
+  validate_token(tokenizer.next(), TokenType::Identifier, "y", 1);
+  validate_token(tokenizer.next(), TokenType::LessThan, "<", 1);
+  validate_token(tokenizer.next(), TokenType::Integer, "1", 1);
+  validate_token(tokenizer.next(), TokenType::Eof, "", 1);
+}
+
 TEST_CASE("zero by itself is an integer") {
   Tokenizer tokenizer("0");
   validate_token(tokenizer.next(), TokenType::Integer, "0", 1);
