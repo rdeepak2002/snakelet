@@ -45,8 +45,8 @@ TEST_CASE("tokenizes a program") {
   validate_token(tokenizer.next(), TokenType::RightParen, ")", 3);
   validate_token(tokenizer.next(), TokenType::Newline, "\n", 3);
 
-  validate_token(tokenizer.next(), TokenType::Dedent, "", 4);
   validate_token(tokenizer.next(), TokenType::Newline, "\n", 4);
+  validate_token(tokenizer.next(), TokenType::Dedent, "", 5);
 
   // end of file returns the same token if called repeatedly
   validate_token(tokenizer.next(), TokenType::Eof, "", 5);
@@ -109,6 +109,42 @@ TEST_CASE("less than and greater than") {
   validate_token(tokenizer.next(), TokenType::LessThan, "<", 1);
   validate_token(tokenizer.next(), TokenType::Integer, "1", 1);
   validate_token(tokenizer.next(), TokenType::Eof, "", 1);
+}
+
+TEST_CASE("blank lines do not end a block") {
+  Tokenizer tokenizer("def f():\n"
+                      "\ta\n"
+                      "\n"
+                      "\tb\n");
+  validate_token(tokenizer.next(), TokenType::Def, "def", 1);
+  validate_token(tokenizer.next(), TokenType::Identifier, "f", 1);
+  validate_token(tokenizer.next(), TokenType::LeftParen, "(", 1);
+  validate_token(tokenizer.next(), TokenType::RightParen, ")", 1);
+  validate_token(tokenizer.next(), TokenType::Colon, ":", 1);
+  validate_token(tokenizer.next(), TokenType::Newline, "\n", 1);
+  validate_token(tokenizer.next(), TokenType::Indent, "\t", 2);
+  validate_token(tokenizer.next(), TokenType::Identifier, "a", 2);
+  validate_token(tokenizer.next(), TokenType::Newline, "\n", 2);
+  validate_token(tokenizer.next(), TokenType::Newline, "\n", 3);
+  validate_token(tokenizer.next(), TokenType::Identifier, "b", 4);
+  validate_token(tokenizer.next(), TokenType::Newline, "\n", 4);
+  validate_token(tokenizer.next(), TokenType::Dedent, "", 5);
+  validate_token(tokenizer.next(), TokenType::Eof, "", 5);
+}
+
+TEST_CASE("end of file ends a block") {
+  Tokenizer tokenizer("def f():\n"
+                      "\ta");
+  validate_token(tokenizer.next(), TokenType::Def, "def", 1);
+  validate_token(tokenizer.next(), TokenType::Identifier, "f", 1);
+  validate_token(tokenizer.next(), TokenType::LeftParen, "(", 1);
+  validate_token(tokenizer.next(), TokenType::RightParen, ")", 1);
+  validate_token(tokenizer.next(), TokenType::Colon, ":", 1);
+  validate_token(tokenizer.next(), TokenType::Newline, "\n", 1);
+  validate_token(tokenizer.next(), TokenType::Indent, "\t", 2);
+  validate_token(tokenizer.next(), TokenType::Identifier, "a", 2);
+  validate_token(tokenizer.next(), TokenType::Dedent, "", 2);
+  validate_token(tokenizer.next(), TokenType::Eof, "", 2);
 }
 
 TEST_CASE("zero by itself is an integer") {

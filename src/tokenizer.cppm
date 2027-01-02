@@ -79,7 +79,12 @@ public:
     start = current;
     int length = 0;
 
-    if (peek_character() != '\t' && cur_indent_stack_pointer < indent_stack_top) {
+    if (peek_character() == '\0') {
+      cur_indent_stack_pointer = 0;
+    }
+
+    if (peek_character() != '\t' && peek_character() != '\n' &&
+        cur_indent_stack_pointer < indent_stack_top) {
       indent_stack_top -= 1;
       token.type = TokenType::Dedent;
       token.text = source.substr(start, length);
