@@ -12,6 +12,7 @@ enum class ErrorCode {
   TooManyDots,
   IntegerTooLarge,
   InvalidIdentifier,
+  UnexpectedCharacter,
   UnexpectedToken
 };
 

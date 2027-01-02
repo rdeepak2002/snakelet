@@ -9,13 +9,17 @@ enum class TokenType {
   Def,                 // 'def' part of defining a function
   Return,              // ex: return
   If,                  // ex: if
+  Elif,                // ex: elif
+  Else,                // ex: else
   While,               // ex: while
   For,                 // ex: for
   In,                  // ex: in
   And,                 // ex: and
   Or,                  // ex: or
+  Not,                 // ex: not
   True,                // ex: True
   False,               // ex: False
+  None,                // ex: None
   Identifier,          // ex: print, main, x, foo, bar, etc. (cannot start with num)
   LeftParen,           // ex: (
   RightParen,          // ex: )
@@ -32,6 +36,7 @@ enum class TokenType {
   LessThan,            // ex: <
   GreaterThan,         // ex: >
   EqualEqual,          // ex: ==
+  NotEqual,            // ex: !=
   LessThanOrEqual,     // ex: <=
   GreaterThanOrEqual,  // ex: >=
   Newline,             // new line
@@ -186,6 +191,16 @@ public:
           current += 1;
         }
         break;
+      case '!':
+        current += 1;
+        if (peek_character() != '=') {
+          return std::unexpected(
+              Error{ErrorCode::UnexpectedCharacter, "unexpected !, use != or not", line});
+        }
+        token.type = TokenType::NotEqual;
+        length = 2;
+        current += 1;
+        break;
       case '<':
         token.type = TokenType::LessThan;
         length = 1;
@@ -244,7 +259,7 @@ public:
                peek_character() != '\t' && peek_character() != '\0' && peek_character() != '+' &&
                peek_character() != '-' && peek_character() != '*' && peek_character() != '/' &&
                peek_character() != ',' && peek_character() != '=' && peek_character() != '<' &&
-               peek_character() != '>') {
+               peek_character() != '>' && peek_character() != '!') {
           if (first_val_is_num && peek_character() == '.') {
             if (seen_dot) {
               return std::unexpected(
@@ -266,6 +281,10 @@ public:
           token.type = TokenType::Return;
         } else if (word == "if") {
           token.type = TokenType::If;
+        } else if (word == "elif") {
+          token.type = TokenType::Elif;
+        } else if (word == "else") {
+          token.type = TokenType::Else;
         } else if (word == "while") {
           token.type = TokenType::While;
         } else if (word == "for") {
@@ -276,10 +295,14 @@ public:
           token.type = TokenType::And;
         } else if (word == "or") {
           token.type = TokenType::Or;
+        } else if (word == "not") {
+          token.type = TokenType::Not;
         } else if (word == "True") {
           token.type = TokenType::True;
         } else if (word == "False") {
           token.type = TokenType::False;
+        } else if (word == "None") {
+          token.type = TokenType::None;
         } else if (only_numbers) {
           if (first_val_is_zero && length > 1 && !seen_dot) {
             return std::unexpected(
